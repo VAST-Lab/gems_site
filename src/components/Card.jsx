@@ -210,7 +210,7 @@ export default function Card({ model }) {
         alt={model.name}
         loading="lazy"
         onError={() => setThumbError(true)}
-        className={`block aspect-square w-full scale-[0.88] object-contain object-center mix-blend-screen transition-opacity duration-200 ${
+        className={`block aspect-square w-full scale-[0.88] object-contain object-center mix-blend-screen transition-opacity duration-150 ease-out ${
           isHovered && isPreviewReady ? "opacity-0" : "opacity-100"
         }`}
       />
@@ -218,7 +218,7 @@ export default function Card({ model }) {
         <>
           <canvas
             ref={canvasRef}
-            className={`pointer-events-none block h-full w-full select-none outline-none transition-opacity duration-200 ${
+            className={`pointer-events-none absolute inset-0 block h-full w-full select-none outline-none transition-opacity duration-150 ease-out ${
               isPreviewReady ? "opacity-100" : "opacity-0"
             }`}
           />
