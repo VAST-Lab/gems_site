@@ -212,12 +212,13 @@ export async function initViewer(m, canvas, options = {}) {
 	updateLoaderProgress(5);
 
 	const cleanUrl = (url) => (url ?? "").split("?")[0].toLowerCase();
-	const nonPlySources = sources.filter((s) => !cleanUrl(s).endsWith(".ply"));
-	const renderSources = nonPlySources.length > 0 ? nonPlySources : sources;
-	const sogSrc = renderSources.find((s) => cleanUrl(s).endsWith(".sog"));
-	const spzSrc = renderSources.find((s) => cleanUrl(s).endsWith(".spz"));
-	const preferredSrc = sogSrc ?? spzSrc ?? renderSources[0];
-	const checkList = preferredSrc ? [preferredSrc, ...renderSources.filter((s) => s !== preferredSrc)] : renderSources;
+	const sogSources = sources.filter((s) => cleanUrl(s).endsWith(".sog"));
+	const spzSources = sources.filter((s) => cleanUrl(s).endsWith(".spz"));
+	const plySources = sources.filter((s) => cleanUrl(s).endsWith(".ply"));
+	const otherSources = sources.filter(
+		(s) => !cleanUrl(s).endsWith(".sog") && !cleanUrl(s).endsWith(".spz") && !cleanUrl(s).endsWith(".ply")
+	);
+	const checkList = [...sogSources, ...spzSources, ...otherSources, ...plySources];
 
 	updateLoaderProgress(12);
 	updateText("status", "Locating best source...");
@@ -688,6 +689,22 @@ export async function initViewer(m, canvas, options = {}) {
 			updateText("status", "Processing Splat data...");
 
 			const ext = (finalSrc ?? "").split("?")[0].toLowerCase().split(".").pop();
+
+			if (ext === "spz") {
+				const { SpzParser } = await import(
+					/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/playcanvas@2/scripts/esm/parsers/spz-parser.mjs"
+				);
+				if (isDestroyed || isAborted()) {
+					URL.revokeObjectURL(localBlobUrl);
+					app.destroy();
+					return null;
+				}
+				const gsplatHandler = app.loader.getHandler("gsplat");
+				if (gsplatHandler && typeof gsplatHandler.addParser === "function") {
+					gsplatHandler.addParser(new SpzParser(app));
+				}
+			}
+
 			const splatAsset = new pc.Asset("gem-splat", "gsplat", {
 				url: localBlobUrl,
 				filename: `model.${ext}`
