@@ -25,7 +25,7 @@ function hideLoaderOverlay(delay = 800) {
 
 function isSplatFile(url) {
 	if (Array.isArray(url)) url = url[0];
-	const u = (url ?? "").split('?')[0].toLowerCase();
+	const u = (url ?? "").split("?")[0].toLowerCase();
 	return u.endsWith(".ply") || u.endsWith(".spz") || u.endsWith(".splat") || u.endsWith(".ksplat") || u.endsWith(".sog");
 }
 
@@ -49,7 +49,7 @@ function getDeviceCapabilities() {
 	};
 }
 
-async function getPersistentSplat(url, onProgress) {
+async function getPersistentSplat(url, onProgress, signal) {
 	const cache = await caches.open(SPLAT_CACHE_NAME);
 	const cachedResponse = await cache.match(url);
 
@@ -58,7 +58,7 @@ async function getPersistentSplat(url, onProgress) {
 		return URL.createObjectURL(blob);
 	}
 
-	const response = await fetch(url, { redirect: "follow" });
+	const response = await fetch(url, { redirect: "follow", signal });
 
 	if (!response.ok) {
 		throw new Error(`HuggingFace Error: ${response.status}`);
@@ -72,6 +72,11 @@ async function getPersistentSplat(url, onProgress) {
 	const chunks = [];
 
 	while (true) {
+		if (signal?.aborted) {
+			await reader.cancel().catch(() => {});
+			throw new DOMException("Aborted", "AbortError");
+		}
+
 		const { done, value } = await reader.read();
 
 		if (done) break;
@@ -171,28 +176,57 @@ function getTransformedBounds(aabb, entity) {
 	return worldAabb;
 }
 
-export async function initViewer(m, canvas) {
+function hoverToSpherical(normX = 0, normY = 0) {
+	const clampedX = Math.max(-1, Math.min(1, Number(normX) || 0));
+	const clampedY = Math.max(-1, Math.min(1, Number(normY) || 0));
+	return {
+		theta: clampedX * Math.PI,
+		phi: Math.max(0.2, Math.min(Math.PI - 0.2, Math.PI / 2 + clampedY * (Math.PI / 3)))
+	};
+}
+
+export async function initViewer(m, canvas, options = {}) {
+	const isPreview = options.mode === "preview";
+	const signal = options.signal;
+	const onReady = typeof options.onReady === "function" ? options.onReady : null;
+	const isAborted = () => Boolean(signal?.aborted || !canvas?.isConnected);
+
+	const updateText = (id, value) => {
+		if (!isPreview) setText(id, value);
+	};
+	const updateLoaderProgress = (value) => {
+		if (!isPreview) setLoaderProgress(value);
+	};
+	const hideLoader = (delay) => {
+		if (!isPreview) hideLoaderOverlay(delay);
+	};
+
 	await clearOldSplatCaches();
+	if (isAborted()) return null;
 
 	const capabilities = getDeviceCapabilities();
-	const sources = Array.isArray(m.src) ? m.src : [m.src];
+	const rawSources = Array.isArray(m.src) ? m.src : [m.src];
+	const sources = rawSources.filter((s) => typeof s === "string" && s.trim() !== "");
 
 	let finalSrc;
-	setLoaderProgress(5);
+	updateLoaderProgress(5);
 
 	const cleanUrl = (url) => (url ?? "").split("?")[0].toLowerCase();
-	const renderSources = sources.filter((s) => !cleanUrl(s).endsWith(".ply"));
+	const nonPlySources = sources.filter((s) => !cleanUrl(s).endsWith(".ply"));
+	const renderSources = nonPlySources.length > 0 ? nonPlySources : sources;
 	const sogSrc = renderSources.find((s) => cleanUrl(s).endsWith(".sog"));
 	const spzSrc = renderSources.find((s) => cleanUrl(s).endsWith(".spz"));
 	const preferredSrc = sogSrc ?? spzSrc ?? renderSources[0];
 	const checkList = preferredSrc ? [preferredSrc, ...renderSources.filter((s) => s !== preferredSrc)] : renderSources;
 
-	setLoaderProgress(12);
-	setText("status", "Locating best source...");
+	updateLoaderProgress(12);
+	updateText("status", "Locating best source...");
 
 	const cacheStore = await caches.open(SPLAT_CACHE_NAME);
 
 	for (const url of checkList) {
+		if (isAborted()) return null;
+
 		const isCached = await cacheStore.match(url);
 
 		if (isCached) {
@@ -202,7 +236,8 @@ export async function initViewer(m, canvas) {
 
 		try {
 			const res = await fetch(url, {
-				method: "HEAD"
+				method: "HEAD",
+				signal
 			});
 
 			if (res.ok) {
@@ -210,11 +245,14 @@ export async function initViewer(m, canvas) {
 				break;
 			}
 		} catch (e) {
+			if (e?.name === "AbortError" || isAborted()) return null;
 			console.warn(`Source not available, trying next: ${url}`);
 		}
 	}
 
-	setLoaderProgress(35);
+	if (!finalSrc || isAborted()) return null;
+
+	updateLoaderProgress(35);
 
 	canvas.style.position = "absolute";
 	canvas.style.left = "0";
@@ -224,23 +262,30 @@ export async function initViewer(m, canvas) {
 	canvas.style.objectFit = "contain";
 
 	const pc = await import("https://cdn.jsdelivr.net/npm/playcanvas@2/build/playcanvas.mjs");
+	if (isAborted()) return null;
 
 	window.pc = pc;
 
 	const pixelRatio = capabilities.isLowEnd ? Math.min(window.devicePixelRatio, 1) : Math.min(window.devicePixelRatio, 2);
 
-	const app = new pc.Application(canvas, {
+	const appOptions = {
 		graphicsDeviceOptions: {
 			antialias: !capabilities.isLowEnd,
 			alpha: true,
 			powerPreference: "high-performance"
-		},
-		mouse: new pc.Mouse(canvas),
-		touch: new pc.TouchDevice(canvas),
-		keyboard: new pc.Keyboard(window)
-	});
+		}
+	};
+
+	if (!isPreview) {
+		appOptions.mouse = new pc.Mouse(canvas);
+		appOptions.touch = new pc.TouchDevice(canvas);
+		appOptions.keyboard = new pc.Keyboard(window);
+	}
+
+	const app = new pc.Application(canvas, appOptions);
 
 	let isDestroyed = false;
+	let activeBlobUrl = null;
 
 	app.setCanvasFillMode(pc.FILLMODE_NONE);
 	app.setCanvasResolution(pc.RESOLUTION_FIXED);
@@ -257,7 +302,7 @@ export async function initViewer(m, canvas) {
 	const cameraEntity = new pc.Entity("camera");
 
 	cameraEntity.addComponent("camera", {
-		clearColor: new pc.Color(0.043, 0.059, 0.078, 1),
+		clearColor: isPreview ? new pc.Color(0.043, 0.047, 0.063, 1) : new pc.Color(0.043, 0.059, 0.078, 1),
 		nearClip: 0.001,
 		farClip: 1000
 	});
@@ -293,53 +338,15 @@ export async function initViewer(m, canvas) {
 		return Number.isFinite(value) && value > 1 ? value : DEFAULT_CAMERA_PADDING;
 	}
 
-	function frameBoundingBox(aabb, target, padding = DEFAULT_CAMERA_PADDING) {
-		if (!aabb || !target || isDestroyed) return;
-
-		const half = aabb.halfExtents;
-		const maxDim = Math.max(half.x, half.y, half.z) * 2;
-		const vFovRad = (cameraEntity.camera.fov * Math.PI) / 180;
-		const parentRect = canvas.parentElement.getBoundingClientRect();
-		const aspect = parentRect.width / Math.max(1, parentRect.height);
-		const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
-		const distV = half.y / Math.tan(vFovRad / 2);
-		const distH = half.x / Math.tan(hFovRad / 2);
-		const depthAllowance = half.z * 0.5;
-		const dist = Math.max(distV, distH) + depthAllowance;
-		const paddedDist = Math.max(0.1, dist * padding);
-
-		orbit.target.copy(target);
-		orbit.spherical.r = paddedDist;
-		orbit.spherical.theta = 0;
-		orbit.spherical.phi = Math.PI / 2;
-
-		cameraEntity.camera.aspectRatio = aspect;
-		cameraEntity.camera.nearClip = Math.max(0.01, maxDim / 200);
-		cameraEntity.camera.farClip = Math.max(50, maxDim * 50);
-		cameraEntity.camera.projectionOffset = orbit.panOffset;
-
-		orbit.tick(0);
-	}
-
-	function applyModelRotation(entity, modelMeta, { defaultSplatFix = true } = {}) {
-		const r = modelMeta?.rotation;
-
-		if (r && typeof r === "object") {
-			entity.setEulerAngles(r.x ?? 0, r.y ?? 0, r.z ?? 0);
-
-			return;
-		}
-
-		if (defaultSplatFix) {
-			entity.setEulerAngles(-90, 0, 0);
-		}
-	}
+	const initialAngles = isPreview
+		? hoverToSpherical(options.initialPointer?.x ?? 0, options.initialPointer?.y ?? 0)
+		: { theta: 0, phi: Math.PI / 2 };
 
 	const orbit = {
 		target: new pc.Vec3(0, 0, 0),
 		panOffset: new pc.Vec2(0, 0),
-		spherical: { r: 2.2, theta: 0, phi: Math.PI / 2 },
-		autoRotate: true,
+		spherical: { r: 2.2, theta: initialAngles.theta, phi: initialAngles.phi },
+		autoRotate: !isPreview,
 		autoSpeed: 0.005,
 		resumeTimer: null,
 
@@ -352,6 +359,8 @@ export async function initViewer(m, canvas) {
 		},
 
 		scheduleResume() {
+			if (isPreview) return;
+
 			if (this.resumeTimer) {
 				clearTimeout(this.resumeTimer);
 			}
@@ -387,133 +396,190 @@ export async function initViewer(m, canvas) {
 		}
 	};
 
-	let pointerDown = false;
-	let rightDown = false;
-	let lastX = 0;
-	let lastY = 0;
-
-	canvas.addEventListener("pointerdown", (e) => {
-		if (e.button === 2) {
-			rightDown = true;
-		} else {
-			pointerDown = true;
-		}
-
-		lastX = e.clientX;
-		lastY = e.clientY;
-
-		orbit.stopAuto();
-	});
-
-	canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-
-	const onPointerMove = (e) => {
+	app.setHoverPosition = (normX, normY) => {
 		if (isDestroyed) return;
-
-		const dx = e.clientX - lastX;
-		const dy = e.clientY - lastY;
-
-		lastX = e.clientX;
-		lastY = e.clientY;
-
-		if (pointerDown && !rightDown) {
-			orbit.spherical.theta -= dx * 0.005;
-
-			orbit.spherical.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.spherical.phi - dy * 0.005));
-		} else if (rightDown) {
-			const rect = canvas.getBoundingClientRect();
-
-			if (rect.width > 0 && rect.height > 0) {
-				orbit.panOffset.x = Math.max(-1.5, Math.min(1.5, orbit.panOffset.x - (dx * 2) / rect.width));
-				orbit.panOffset.y = Math.max(-1.5, Math.min(1.5, orbit.panOffset.y + (dy * 2) / rect.height));
-				cameraEntity.camera.projectionOffset = orbit.panOffset;
-			}
-		}
+		const { theta, phi } = hoverToSpherical(normX, normY);
+		orbit.spherical.theta = theta;
+		orbit.spherical.phi = phi;
+		orbit.tick(0);
 	};
 
-	const onPointerUp = (e) => {
-		if (isDestroyed) return;
+	function frameBoundingBox(aabb, target, padding = DEFAULT_CAMERA_PADDING) {
+		if (!aabb || !target || isDestroyed) return;
 
-		if (e.button === 2) {
-			rightDown = false;
-		} else {
-			pointerDown = false;
+		const half = aabb.halfExtents;
+		const maxDim = Math.max(half.x, half.y, half.z) * 2;
+		const vFovRad = (cameraEntity.camera.fov * Math.PI) / 180;
+		const parentRect = canvas.parentElement.getBoundingClientRect();
+		const aspect = parentRect.width / Math.max(1, parentRect.height);
+		const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+		const distV = half.y / Math.tan(vFovRad / 2);
+		const distH = half.x / Math.tan(hFovRad / 2);
+		const depthAllowance = half.z * 0.5;
+		const dist = Math.max(distV, distH) + depthAllowance;
+		const paddedDist = Math.max(0.1, dist * padding);
+
+		orbit.target.copy(target);
+		orbit.spherical.r = paddedDist;
+		if (!isPreview) {
+			orbit.spherical.theta = 0;
+			orbit.spherical.phi = Math.PI / 2;
 		}
 
-		orbit.scheduleResume();
+		cameraEntity.camera.aspectRatio = aspect;
+		cameraEntity.camera.nearClip = Math.max(0.01, maxDim / 200);
+		cameraEntity.camera.farClip = Math.max(50, maxDim * 50);
+		cameraEntity.camera.projectionOffset = orbit.panOffset;
 
-		console.log(`Viewer state for ${m.id}:`, {
-			pivot: {
-				x: orbit.target.x.toFixed(3),
-				y: orbit.target.y.toFixed(3),
-				z: orbit.target.z.toFixed(3)
-			},
-			pan: {
-				x: orbit.panOffset.x.toFixed(3),
-				y: orbit.panOffset.y.toFixed(3)
-			}
-		});
-	};
-
-	window.addEventListener("pointermove", onPointerMove);
-	window.addEventListener("pointerup", onPointerUp);
-
-	canvas.addEventListener(
-		"wheel",
-		(e) => {
-			orbit.stopAuto();
-
-			orbit.spherical.r = Math.max(0.1, orbit.spherical.r + e.deltaY * 0.002 * orbit.spherical.r);
-
-			orbit.scheduleResume();
-		},
-		{ passive: true }
-	);
-
-	let pinchStartDistance = null;
-	let pinchStartRadius = null;
-
-	function getTouchDistance(touches) {
-		const dx = touches[0].clientX - touches[1].clientX;
-		const dy = touches[0].clientY - touches[1].clientY;
-		return Math.hypot(dx, dy);
+		orbit.tick(0);
 	}
 
-	canvas.style.touchAction = "none";
+	function applyModelRotation(entity, modelMeta, { defaultSplatFix = true } = {}) {
+		const r = modelMeta?.rotation;
 
-	canvas.addEventListener(
-		"touchstart",
-		(e) => {
-			if (e.touches.length === 2) {
-				e.preventDefault();
-				orbit.stopAuto();
-				pinchStartDistance = getTouchDistance(e.touches);
-				pinchStartRadius = orbit.spherical.r;
-			}
-		},
-		{ passive: false }
-	);
+		if (r && typeof r === "object") {
+			entity.setEulerAngles(r.x ?? 0, r.y ?? 0, r.z ?? 0);
 
-	canvas.addEventListener(
-		"touchmove",
-		(e) => {
-			if (e.touches.length === 2 && pinchStartDistance && pinchStartRadius) {
-				e.preventDefault();
-				const currentDistance = getTouchDistance(e.touches);
-				const scale = pinchStartDistance / currentDistance;
-				orbit.spherical.r = Math.max(0.1, Math.min(100, pinchStartRadius * scale));
-			}
-		},
-		{ passive: false }
-	);
-
-	canvas.addEventListener("touchend", (e) => {
-		if (e.touches.length < 2) {
-			pinchStartDistance = null;
-			pinchStartRadius = null;
-			orbit.scheduleResume();
+			return;
 		}
-	});
+
+		if (defaultSplatFix) {
+			entity.setEulerAngles(-90, 0, 0);
+		}
+	}
+
+	let onPointerMove = null;
+	let onPointerUp = null;
+
+	if (!isPreview) {
+		let pointerDown = false;
+		let rightDown = false;
+		let lastX = 0;
+		let lastY = 0;
+
+		canvas.addEventListener("pointerdown", (e) => {
+			if (e.button === 2) {
+				rightDown = true;
+			} else {
+				pointerDown = true;
+			}
+
+			lastX = e.clientX;
+			lastY = e.clientY;
+
+			orbit.stopAuto();
+		});
+
+		canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+		onPointerMove = (e) => {
+			if (isDestroyed) return;
+
+			const dx = e.clientX - lastX;
+			const dy = e.clientY - lastY;
+
+			lastX = e.clientX;
+			lastY = e.clientY;
+
+			if (pointerDown && !rightDown) {
+				orbit.spherical.theta -= dx * 0.005;
+
+				orbit.spherical.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.spherical.phi - dy * 0.005));
+			} else if (rightDown) {
+				const rect = canvas.getBoundingClientRect();
+
+				if (rect.width > 0 && rect.height > 0) {
+					orbit.panOffset.x = Math.max(-1.5, Math.min(1.5, orbit.panOffset.x - (dx * 2) / rect.width));
+					orbit.panOffset.y = Math.max(-1.5, Math.min(1.5, orbit.panOffset.y + (dy * 2) / rect.height));
+					cameraEntity.camera.projectionOffset = orbit.panOffset;
+				}
+			}
+		};
+
+		onPointerUp = (e) => {
+			if (isDestroyed) return;
+
+			if (e.button === 2) {
+				rightDown = false;
+			} else {
+				pointerDown = false;
+			}
+
+			orbit.scheduleResume();
+
+			console.log(`Viewer state for ${m.id}:`, {
+				pivot: {
+					x: orbit.target.x.toFixed(3),
+					y: orbit.target.y.toFixed(3),
+					z: orbit.target.z.toFixed(3)
+				},
+				pan: {
+					x: orbit.panOffset.x.toFixed(3),
+					y: orbit.panOffset.y.toFixed(3)
+				}
+			});
+		};
+
+		window.addEventListener("pointermove", onPointerMove);
+		window.addEventListener("pointerup", onPointerUp);
+
+		canvas.addEventListener(
+			"wheel",
+			(e) => {
+				orbit.stopAuto();
+
+				orbit.spherical.r = Math.max(0.1, orbit.spherical.r + e.deltaY * 0.002 * orbit.spherical.r);
+
+				orbit.scheduleResume();
+			},
+			{ passive: true }
+		);
+
+		let pinchStartDistance = null;
+		let pinchStartRadius = null;
+
+		function getTouchDistance(touches) {
+			const dx = touches[0].clientX - touches[1].clientX;
+			const dy = touches[0].clientY - touches[1].clientY;
+			return Math.hypot(dx, dy);
+		}
+
+		canvas.style.touchAction = "none";
+
+		canvas.addEventListener(
+			"touchstart",
+			(e) => {
+				if (e.touches.length === 2) {
+					e.preventDefault();
+					orbit.stopAuto();
+					pinchStartDistance = getTouchDistance(e.touches);
+					pinchStartRadius = orbit.spherical.r;
+				}
+			},
+			{ passive: false }
+		);
+
+		canvas.addEventListener(
+			"touchmove",
+			(e) => {
+				if (e.touches.length === 2 && pinchStartDistance && pinchStartRadius) {
+					e.preventDefault();
+					const currentDistance = getTouchDistance(e.touches);
+					const scale = pinchStartDistance / currentDistance;
+					orbit.spherical.r = Math.max(0.1, Math.min(100, pinchStartRadius * scale));
+				}
+			},
+			{ passive: false }
+		);
+
+		canvas.addEventListener("touchend", (e) => {
+			if (e.touches.length < 2) {
+				pinchStartDistance = null;
+				pinchStartRadius = null;
+				orbit.scheduleResume();
+			}
+		});
+	}
 
 	function resize() {
 		if (isDestroyed) return;
@@ -568,8 +634,18 @@ export async function initViewer(m, canvas) {
 			_resizeObserver.disconnect();
 		}
 
-		window.removeEventListener("pointermove", onPointerMove);
-		window.removeEventListener("pointerup", onPointerUp);
+		if (onPointerMove) {
+			window.removeEventListener("pointermove", onPointerMove);
+		}
+
+		if (onPointerUp) {
+			window.removeEventListener("pointerup", onPointerUp);
+		}
+
+		if (activeBlobUrl) {
+			URL.revokeObjectURL(activeBlobUrl);
+			activeBlobUrl = null;
+		}
 
 		app.autoRender = false;
 
@@ -584,21 +660,32 @@ export async function initViewer(m, canvas) {
 		originalDestroy();
 	};
 
-	setLoaderProgress(45);
+	updateLoaderProgress(45);
 
 	if (isSplatFile(finalSrc)) {
-		setLoaderProgress(50);
-		setText("status", "Downloading Splat... 0%");
+		updateLoaderProgress(50);
+		updateText("status", "Downloading Splat... 0%");
 
 		try {
-			const localBlobUrl = await getPersistentSplat(finalSrc, (pct) => {
-				setText("status", `Downloading... ${pct}%`);
+			const localBlobUrl = await getPersistentSplat(
+				finalSrc,
+				(pct) => {
+					updateText("status", `Downloading... ${pct}%`);
+					updateLoaderProgress(50 + Math.round(pct * 0.35));
+				},
+				signal
+			);
 
-				setLoaderProgress(50 + Math.round(pct * 0.35));
-			});
+			if (isDestroyed || isAborted()) {
+				URL.revokeObjectURL(localBlobUrl);
+				app.destroy();
+				return null;
+			}
 
-			setLoaderProgress(88);
-			setText("status", "Processing Splat data...");
+			activeBlobUrl = localBlobUrl;
+
+			updateLoaderProgress(88);
+			updateText("status", "Processing Splat data...");
 
 			const ext = (finalSrc ?? "").split("?")[0].toLowerCase().split(".").pop();
 			const splatAsset = new pc.Asset("gem-splat", "gsplat", {
@@ -609,6 +696,8 @@ export async function initViewer(m, canvas) {
 			app.assets.add(splatAsset);
 
 			splatAsset.on("load", () => {
+				if (isDestroyed) return;
+
 				const gemRoot = new pc.Entity("gem-root");
 				const splatEntity = new pc.Entity("splat");
 
@@ -639,8 +728,8 @@ export async function initViewer(m, canvas) {
 					if (aabb && aabb.halfExtents.length() > 0.001) {
 						resize();
 						const centeredAABB = getTransformedBounds(aabb, splatEntity);
-						setText("status", "Loaded and Centered.");
-						hideLoaderOverlay();
+						updateText("status", "Loaded and Centered.");
+						hideLoader();
 						requestAnimationFrame(() => {
 							if (isDestroyed) return;
 
@@ -649,10 +738,11 @@ export async function initViewer(m, canvas) {
 
 							frameBoundingBox(centeredAABB, gemRoot.getPosition(), getCameraPadding(m));
 
-							orbit.panOffset.set(0,0);
+							orbit.panOffset.set(0, 0);
 							cameraEntity.camera.projectionOffset = orbit.panOffset;
 
 							frameBoundingBox(centeredAABB, gemRoot.getPosition(), getCameraPadding(m));
+							onReady?.();
 						});
 					} else if (frameChecks++ < 50) {
 						setTimeout(tryFrame, 100);
@@ -663,23 +753,30 @@ export async function initViewer(m, canvas) {
 			});
 
 			splatAsset.on("error", (err) => {
-				URL.revokeObjectURL(localBlobUrl);
-				setText("status", "Failed to load splat.");
-				setText("title", "Failed to load splat");
-				setText("name", "Failed to load splat");
-				setText("desc", String(err));
+				if (activeBlobUrl) {
+					URL.revokeObjectURL(activeBlobUrl);
+					activeBlobUrl = null;
+				}
+				updateText("status", "Failed to load splat.");
+				updateText("title", "Failed to load splat");
+				updateText("name", "Failed to load splat");
+				updateText("desc", String(err));
 			});
 
 			app.assets.load(splatAsset);
 		} catch (err) {
-			setText("status", "Failed to load splat.");
-			setText("title", "Failed to load splat");
-			setText("name", "Failed to load splat");
-			setText("desc", err?.message ?? "Unknown error");
+			if (err?.name === "AbortError" || isDestroyed || isAborted()) {
+				app.destroy();
+				return null;
+			}
+			updateText("status", "Failed to load splat.");
+			updateText("title", "Failed to load splat");
+			updateText("name", "Failed to load splat");
+			updateText("desc", err?.message ?? "Unknown error");
 		}
 	} else {
-		setLoaderProgress(55);
-		setText("status", "Loading…");
+		updateLoaderProgress(55);
+		updateText("status", "Loading…");
 
 		const gltfAsset = new pc.Asset("gem-model", "container", {
 			url: finalSrc
@@ -687,6 +784,8 @@ export async function initViewer(m, canvas) {
 
 		app.assets.add(gltfAsset);
 		gltfAsset.on("load", () => {
+			if (isDestroyed) return;
+
 			const modelEntity = new pc.Entity("model");
 
 			applyModelRotation(modelEntity, m);
@@ -711,7 +810,7 @@ export async function initViewer(m, canvas) {
 			}
 
 			if (aabb) {
-				hideLoaderOverlay();
+				hideLoader();
 
 				requestAnimationFrame(() => {
 					if (isDestroyed) {
@@ -721,6 +820,7 @@ export async function initViewer(m, canvas) {
 					resize();
 					frameBoundingBox(aabb, 1.25);
 					orbit.syncFromCamera();
+					onReady?.();
 				});
 			}
 		});
@@ -728,16 +828,16 @@ export async function initViewer(m, canvas) {
 		gltfAsset.on("progress", (loaded, total) => {
 			if (total) {
 				const pct = Math.round((loaded / total) * 100);
-				setLoaderProgress(55 + Math.round(pct * 0.45));
-				setText("status", `Loading… ${pct}%`);
+				updateLoaderProgress(55 + Math.round(pct * 0.45));
+				updateText("status", `Loading… ${pct}%`);
 			}
 		});
 
 		gltfAsset.on("error", (err) => {
-			setText("status", "Failed to load model.");
-			setText("title", "Failed to load model");
-			setText("name", "Failed to load model");
-			setText("desc", err?.message ?? "Unknown error");
+			updateText("status", "Failed to load model.");
+			updateText("title", "Failed to load model");
+			updateText("name", "Failed to load model");
+			updateText("desc", err?.message ?? "Unknown error");
 		});
 
 		app.assets.load(gltfAsset);

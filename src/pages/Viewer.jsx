@@ -146,7 +146,9 @@ export default function Viewer() {
             ← Back
           </Link>
           <div className="text-[11px] text-[#aab2c0] sm:text-[13px]">{model.name}</div>
-          <img src={`${import.meta.env.BASE_URL}assets/img/GemScan.logo.PNG`} alt="GemScan" className="ml-auto h-8 w-auto object-contain sm:h-12 md:h-14" />
+          <Link to="/" className="ml-auto flex items-center transition-opacity hover:opacity-90">
+            <img src={`${import.meta.env.BASE_URL}assets/img/GemScan.logo.PNG`} alt="GemScan" className="h-8 w-auto object-contain sm:h-12 md:h-14" />
+          </Link>
         </div>
 
         <main className="relative grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_400px]">

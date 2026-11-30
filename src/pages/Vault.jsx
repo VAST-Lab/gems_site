@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import Card from "../components/Card";
+import Chip from "../components/Chip";
 
 export default function Vault() {
   const location = useLocation();
@@ -19,6 +20,8 @@ export default function Vault() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [vaultModels, setVaultModels] = useState([]);
+  const [vaultQuery, setVaultQuery] = useState("");
+  const [vaultActiveTags, setVaultActiveTags] = useState(new Set());
 
   const fetchVaultData = useCallback(async () => {
     if (!supabase) return;
@@ -96,6 +99,40 @@ export default function Vault() {
     };
   }, [fetchVaultData, navigate, redirectTo]);
 
+  const allVaultTags = useMemo(() => {
+    const s = new Set();
+    for (const m of vaultModels) {
+      for (const t of m.tags || []) s.add(t);
+    }
+    return [...s].sort((a, b) => a.localeCompare(b));
+  }, [vaultModels]);
+
+  const filteredVaultModels = useMemo(() => {
+    const q = (vaultQuery || "").toLowerCase().trim();
+    const active = [...vaultActiveTags];
+
+    return vaultModels.filter((m) => {
+      const hay = [m.name, m.description, m.author, m.software, ...(m.tags || [])].map((v) => (v || "").toString().toLowerCase().trim()).join(" ");
+
+      const passesQuery = !q || hay.includes(q);
+      const modelTags = new Set((m.tags || []).map((t) => t.toLowerCase().trim()));
+      const passesTags = active.length === 0 || active.every((t) => modelTags.has(t.toLowerCase().trim()));
+
+      return passesQuery && passesTags;
+    });
+  }, [vaultModels, vaultQuery, vaultActiveTags]);
+
+  const toggleVaultTag = (tag) => {
+    setVaultActiveTags((prev) => {
+      const next = new Set(prev);
+      if (next.has(tag)) next.delete(tag);
+      else next.add(tag);
+      return next;
+    });
+  };
+
+  const clearVaultTags = () => setVaultActiveTags(new Set());
+
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!supabase) return;
@@ -135,6 +172,8 @@ export default function Vault() {
     setUsername("");
     setPassword("");
     setVaultModels([]);
+    setVaultQuery("");
+    setVaultActiveTags(new Set());
   };
 
   if (!supabase) {
@@ -169,7 +208,6 @@ export default function Vault() {
                 className="h-11 w-full rounded border border-white/20 bg-black/40 px-3 text-[#e9ecf1] outline-none transition-colors focus:border-[#00cfcf]"
                 placeholder="username or email"
               />
-              <p className="mt-1.5 text-[11px] text-[#aab2c0]/70">Defaults to @gemscans.com if no @ is specified.</p>
             </div>
 
             <div>
@@ -202,7 +240,7 @@ export default function Vault() {
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 pb-12 pt-6 sm:px-6 sm:pt-8">
-      <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
+      <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
         <div>
           <h1 className="m-0 text-[clamp(24px,3vw,36px)] font-bold leading-tight tracking-tight text-[#e9ecf1]">The Vault</h1>
           <p className="mt-2 max-w-[600px] text-sm text-[#aab2c0]">Secure collection of high-resolution diamond and precious gem scans.</p>
@@ -215,16 +253,87 @@ export default function Vault() {
         </button>
       </div>
 
+      {!isLoadingModels && vaultModels.length > 0 && (
+        <section className="mb-4 flex flex-col gap-3 rounded-2xl border border-border bg-white/2 p-3">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            {allVaultTags.length > 0 ? (
+              <div className="flex items-start gap-3">
+                <div className="w-[70px] shrink-0 pt-1.5 text-xs text-muted">Tags</div>
+                <div className="flex flex-wrap gap-2">
+                  <Chip label="All" isOn={vaultActiveTags.size === 0} onClick={clearVaultTags} />
+                  {allVaultTags.map((tag) => (
+                    <Chip key={tag} label={tag} isOn={vaultActiveTags.has(tag)} onClick={() => toggleVaultTag(tag)} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <div className="w-[70px] shrink-0 text-xs text-muted">Results</div>
+                <div className="text-sm text-muted">
+                  {filteredVaultModels.length} / {vaultModels.length}
+                </div>
+              </div>
+            )}
+
+            <div className="relative w-full shrink-0 md:w-[280px] lg:w-[320px]">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                type="text"
+                id="vault-search"
+                className="w-full rounded-xl border border-border bg-white/5 py-2 pl-9 pr-8 text-sm text-text outline-none transition-colors placeholder:text-muted/70 focus:border-border2 focus:bg-white/8"
+                placeholder="Search vault models, tags, author…"
+                autoComplete="off"
+                value={vaultQuery}
+                onChange={(e) => setVaultQuery(e.target.value)}
+              />
+              {vaultQuery && (
+                <button
+                  type="button"
+                  onClick={() => setVaultQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent p-0.5 text-xs text-muted hover:text-text"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+
+          {allVaultTags.length > 0 && (
+            <div className="flex items-center gap-3">
+              <div className="w-[70px] shrink-0 text-xs text-muted">Results</div>
+              <div className="text-sm text-muted">
+                {filteredVaultModels.length} / {vaultModels.length}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {isLoadingModels ? (
         <div className="flex h-[40vh] items-center justify-center">
           <div className="text-[#aab2c0]">Loading vault specimens...</div>
         </div>
-      ) : vaultModels.length > 0 ? (
+      ) : filteredVaultModels.length > 0 ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:gap-6">
-          {vaultModels.map((model) => (
+          {filteredVaultModels.map((model) => (
             <Card key={model.id} model={model} />
           ))}
         </div>
+      ) : vaultModels.length > 0 ? (
+        <div className="text-muted">No results.</div>
       ) : (
         <div className="flex h-[40vh] items-center justify-center">
           <div className="text-[#aab2c0]">The vault is currently empty.</div>

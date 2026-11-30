@@ -2,21 +2,39 @@ import { Link } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import { initViewer } from "../js/viewer";
 
+function getValidSource(source) {
+  if (Array.isArray(source)) {
+    const valid = source.filter((item) => typeof item === "string" && item.trim() !== "");
+    return valid.length > 0 ? valid : null;
+  }
+  if (typeof source === "string" && source.trim() !== "") {
+    return source.trim();
+  }
+  return null;
+}
+
 export default function Card({ model }) {
-  const [isInteractive, setIsInteractive] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPreviewReady, setIsPreviewReady] = useState(false);
   const [thumbError, setThumbError] = useState(false);
   const canvasRef = useRef(null);
   const appRef = useRef(null);
+  const pointerRef = useRef({ x: 0, y: 0 });
 
   const isVaultPreview = Boolean(model.isVaultPreview);
   const isVault = Boolean(model.isVault);
   const targetId = model.supabase_id || model.id;
-  const hasSrc = Boolean(model.src && (Array.isArray(model.src) ? model.src.length > 0 : model.src.trim() !== ""));
-  const canPreview3D = hasSrc && !isVaultPreview && !isVault;
+
+  const validSrc = getValidSource(model.src);
+  const validPreviewSrc = getValidSource(model.preview);
+  const previewSrc = validPreviewSrc || validSrc;
+
+  const hasSrc = Boolean(validSrc);
+  const canPreview3D = Boolean(previewSrc) && !isVaultPreview && !isVault;
 
   const thumb = model.thumb?.trim() || "";
   const thumbUrl = thumb ? (thumb.startsWith("http") ? thumb : import.meta.env.BASE_URL + `assets/${thumb}`) : "";
-  const firstSrc = Array.isArray(model.src) ? model.src[0] : model.src;
+  const firstSrc = Array.isArray(validSrc) ? validSrc[0] : validSrc;
   const isGltf = !firstSrc?.toLowerCase().match(/\.(ply|spz|splat|ksplat|sog)$/) && firstSrc?.toLowerCase().match(/\.(glb|gltf)$/);
 
   useEffect(() => {
@@ -24,27 +42,80 @@ export default function Card({ model }) {
   }, [thumbUrl]);
 
   useEffect(() => {
-    if (isInteractive && canPreview3D && canvasRef.current) {
-      let isMounted = true;
-      initViewer(model, canvasRef.current).then((app) => {
-        if (isMounted) appRef.current = app;
-        else app.destroy();
-      });
-      const timer = setTimeout(() => {
-        setIsInteractive(false);
-      }, 7500);
-
-      return () => {
-        isMounted = false;
-        clearTimeout(timer);
-        if (appRef.current) appRef.current.destroy();
-      };
+    if (!isHovered || !canPreview3D || !canvasRef.current) {
+      return;
     }
-  }, [isInteractive, canPreview3D, model]);
+
+    let isMounted = true;
+    const controller = new AbortController();
+    setIsPreviewReady(false);
+
+    const previewModel = {
+      ...model,
+      src: previewSrc,
+    };
+
+    initViewer(previewModel, canvasRef.current, {
+      mode: "preview",
+      signal: controller.signal,
+      initialPointer: pointerRef.current,
+      onReady: () => {
+        if (!isMounted || controller.signal.aborted) return;
+        appRef.current?.setHoverPosition?.(pointerRef.current.x, pointerRef.current.y);
+        setIsPreviewReady(true);
+      },
+    }).then((app) => {
+      if (!app) return;
+      if (isMounted && !controller.signal.aborted) {
+        appRef.current = app;
+        app.setHoverPosition?.(pointerRef.current.x, pointerRef.current.y);
+      } else {
+        app.destroy();
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      controller.abort();
+      if (appRef.current) {
+        appRef.current.destroy();
+        appRef.current = null;
+      }
+      setIsPreviewReady(false);
+    };
+  }, [isHovered, canPreview3D, model, previewSrc]);
+
+  const updatePointerFromEvent = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const normX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const normY = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+    pointerRef.current = { x: normX, y: normY };
+    appRef.current?.setHoverPosition?.(normX, normY);
+  };
+
+  const handleMouseEnter = (e) => {
+    if (!canPreview3D) return;
+    updatePointerFromEvent(e);
+    setIsHovered(true);
+  };
+
+  const handleMouseMove = (e) => {
+    if (!canPreview3D) return;
+    updatePointerFromEvent(e);
+    if (!isHovered) setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    if (!canPreview3D) return;
+    setIsHovered(false);
+    setIsPreviewReady(false);
+  };
 
   const vaultBadgeContent = isVaultPreview ? (
     <div
-      className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full border border-[#00cfcf]/40 bg-black/70 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#00cfcf] shadow-lg backdrop-blur-md"
+      className="absolute left-2 top-2 z-20 flex items-center gap-1 rounded-full border border-[#00cfcf]/40 bg-black/70 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#00cfcf] shadow-lg backdrop-blur-md"
       title="Vault Protected Gem"
     >
       <svg
@@ -66,7 +137,7 @@ export default function Card({ model }) {
 
   const badgeContent = model.badgeColor ? (
     <div
-      className="absolute right-2 top-2 z-10 flex h-[28px] w-[28px] items-center justify-center rounded-full border border-white/20 bg-black/60 shadow-lg backdrop-blur-md"
+      className="absolute right-2 top-2 z-20 flex h-[28px] w-[28px] items-center justify-center rounded-full border border-white/20 bg-black/60 shadow-lg backdrop-blur-md"
       title="Precious Gem"
     >
       <svg
@@ -87,28 +158,47 @@ export default function Card({ model }) {
     </div>
   ) : null;
 
-  const thumbMarkup = isInteractive && canPreview3D ? (
-    <div
-      className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-transparent"
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-    >
-      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none outline-none"></canvas>
-      <button
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsInteractive(false);
-        }}
-        className="absolute right-3 top-3 z-20 cursor-pointer rounded-lg bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-black/90"
-      >
-        ✕ Close
-      </button>
+  const thumbMarkup = isVaultPreview ? (
+    <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-transparent">
+      {vaultBadgeContent}
+      {badgeContent}
+      {thumb && !thumbError && (
+        <img
+          src={thumbUrl}
+          alt={model.name}
+          loading="lazy"
+          onError={() => setThumbError(true)}
+          className="block aspect-square w-full scale-[0.9] object-contain object-center opacity-75 blur-[5px] brightness-75 transition-all duration-200 group-hover:blur-[3px]"
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/25 text-white">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#00cfcf]/40 bg-black/60 shadow-lg backdrop-blur-sm">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-6 w-6 text-[#00cfcf]"
+          >
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-white/90 backdrop-blur-sm">
+          Vault Specimen
+        </span>
+      </div>
     </div>
   ) : thumb && !thumbError ? (
-    <div className="group relative flex aspect-square w-full items-center justify-center overflow-hidden bg-transparent">
+    <div
+      className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-transparent"
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
       {vaultBadgeContent}
       {badgeContent}
       <img
@@ -116,19 +206,25 @@ export default function Card({ model }) {
         alt={model.name}
         loading="lazy"
         onError={() => setThumbError(true)}
-        className="block aspect-square w-full scale-[0.88] object-contain object-center mix-blend-screen"
+        className={`block aspect-square w-full scale-[0.88] object-contain object-center mix-blend-screen transition-opacity duration-200 ${
+          isHovered && isPreviewReady ? "opacity-0" : "opacity-100"
+        }`}
       />
-      {canPreview3D && (
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsInteractive(true);
-          }}
-          className="absolute bottom-3 right-3 z-20 cursor-pointer rounded-lg border border-white/20 bg-black/70 px-3 py-1.5 text-xs font-bold text-white opacity-0 backdrop-blur-md transition-all hover:bg-black/90 group-hover:opacity-100"
-        >
-          ▶ Preview 3D
-        </button>
+      {isHovered && canPreview3D && (
+        <>
+          <canvas
+            ref={canvasRef}
+            className={`pointer-events-none block h-full w-full select-none outline-none transition-opacity duration-200 ${
+              isPreviewReady ? "opacity-100" : "opacity-0"
+            }`}
+          />
+          {!isPreviewReady && (
+            <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-2.5 py-1 text-[10px] font-medium text-white/85 backdrop-blur-md">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
+              <span>Loading 3D…</span>
+            </div>
+          )}
+        </>
       )}
     </div>
   ) : isGltf && hasSrc ? (
@@ -142,26 +238,7 @@ export default function Card({ model }) {
       {vaultBadgeContent}
       {badgeContent}
       <div className="flex flex-col items-center gap-2 text-muted">
-        {isVaultPreview ? (
-          <>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-9 w-9 text-[#00cfcf]/70"
-            >
-              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            <span className="text-xs tracking-wide uppercase">Vault Specimen</span>
-          </>
-        ) : (
-          <span>SPLAT</span>
-        )}
+        <span>SPLAT</span>
       </div>
     </div>
   );
