@@ -1,29 +1,57 @@
 [
   {
-    "supabase_id": "gold_nugget",
+    "supabase_id": "Florite",
+    "name": "Florite",
+    "thumb": "thumbs/vault/Florite_Thumbnail.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  },
+  {
+    "supabase_id": "GoldNugget",
     "name": "Gold Nugget",
-    "thumb": "thumbs/vault/gold_nugget.jpg",
+    "thumb": "thumbs/vault/GoldNugget_Thumbnail.jpg",
     "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
     "tags": ["vault", "splat", "scan"]
   },
   {
-    "supabase_id": "tokyo_gem",
-    "name": "Tokyo Gem",
-    "thumb": "thumbs/vault/tokyo_gem.jpg",
+    "supabase_id": "Malachite",
+    "name": "Malachite",
+    "thumb": "thumbs/vault/Malachite_Thumbnail.jpg",
     "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
     "tags": ["vault", "splat", "scan"]
   },
   {
-    "supabase_id": "turquoise_gem",
-    "name": "Turquoise Gem",
-    "thumb": "thumbs/vault/turquoise_gem.jpg",
+    "supabase_id": "RedFlat01",
+    "name": "Red Flat 01",
+    "thumb": "thumbs/vault/RedFlat01_Thumbnail.jpg",
     "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
     "tags": ["vault", "splat", "scan"]
   },
   {
-    "supabase_id": "weloganite_gem",
-    "name": "Weloganite Gem",
-    "thumb": "thumbs/vault/weloganite_gem.jpg",
+    "supabase_id": "RedFlat02",
+    "name": "Red Flat 02",
+    "thumb": "thumbs/vault/RedFlat02_Thumbnail.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  },
+  {
+    "supabase_id": "Rhodochrosite",
+    "name": "Rhodochrosite",
+    "thumb": "thumbs/vault/Rhodochrosite_Thumbnail.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  },
+  {
+    "supabase_id": "Turqouise",
+    "name": "Turquoise",
+    "thumb": "thumbs/vault/Turqouise_Thumbnail.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  },
+  {
+    "supabase_id": "Weloganite",
+    "name": "Weloganite",
+    "thumb": "thumbs/vault/Weloganite_Thumbnail.jpg",
     "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
     "tags": ["vault", "splat", "scan"]
   }
