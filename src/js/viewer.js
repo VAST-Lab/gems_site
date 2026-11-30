@@ -691,6 +691,40 @@ export async function initViewer(m, canvas, options = {}) {
 			const ext = (finalSrc ?? "").split("?")[0].toLowerCase().split(".").pop();
 
 			if (ext === "spz") {
+				if (pc.WasmModule && !pc.WasmModule.getConfig("ZstdDecoderModule")) {
+					const fzstd = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/fzstd@0.1.1/+esm");
+					if (isDestroyed || isAborted()) {
+						URL.revokeObjectURL(localBlobUrl);
+						app.destroy();
+						return null;
+					}
+					window.__gemZstdDecompress = (compressed) => {
+						const input = compressed instanceof Uint8Array ? compressed : new Uint8Array(compressed);
+						return fzstd.decompress(input);
+					};
+					const glueCode = `
+						window.ZstdDecoderModule = function(config) {
+							var inst = {
+								decompress: function(compressed, uncompressedSize) {
+									return window.__gemZstdDecompress(compressed, uncompressedSize);
+								}
+							};
+							if (config && typeof config.onModuleLoaded === "function") {
+								config.onModuleLoaded(inst);
+							}
+							if (config && typeof config.onRuntimeInitialized === "function") {
+								config.onRuntimeInitialized();
+							}
+							return Promise.resolve(inst);
+						};
+					`;
+					const glueUrl = URL.createObjectURL(new Blob([glueCode], { type: "application/javascript" }));
+					pc.WasmModule.setConfig("ZstdDecoderModule", {
+						glueUrl,
+						wasmUrl: glueUrl
+					});
+				}
+
 				const { SpzParser } = await import(
 					/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/playcanvas@2/scripts/esm/parsers/spz-parser.mjs"
 				);

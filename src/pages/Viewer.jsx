@@ -62,8 +62,24 @@ export default function Viewer() {
         return;
       }
 
-      setModel({ ...currentVaultModel, isVault: true });
-      setGlobeModels(vaultModels.map((m) => ({ ...m, isVault: true })));
+      const vaultModelsWithThumbs = await Promise.all(
+        vaultModels.map(async (m) => {
+          let thumb = m.thumb?.trim() || "";
+          if (thumb && !thumb.startsWith("http")) {
+            const { data } = await supabase.storage.from("vault").createSignedUrl(thumb, 3600);
+            if (data?.signedUrl) {
+              thumb = data.signedUrl;
+            } else if (!thumb.includes("/")) {
+              thumb = `thumbs/vault/${thumb}`;
+            }
+          }
+          return { ...m, thumb, isVault: true };
+        }),
+      );
+
+      const resolvedCurrent = vaultModelsWithThumbs.find((m) => m.id === id);
+      setModel(resolvedCurrent || { ...currentVaultModel, isVault: true });
+      setGlobeModels(vaultModelsWithThumbs);
     };
 
     fetchPrivateModel();

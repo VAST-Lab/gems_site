@@ -33,7 +33,11 @@ export default function Card({ model }) {
   const canPreview3D = Boolean(previewSrc) && !isVaultPreview && !isVault;
 
   const thumb = model.thumb?.trim() || "";
-  const thumbUrl = thumb ? (thumb.startsWith("http") ? thumb : import.meta.env.BASE_URL + `assets/${thumb}`) : "";
+  const thumbUrl = thumb
+    ? thumb.startsWith("http")
+      ? thumb
+      : import.meta.env.BASE_URL + `assets/${isVault && !thumb.includes("/") ? `thumbs/vault/${thumb}` : thumb}`
+    : "";
   const firstSrc = Array.isArray(validSrc) ? validSrc[0] : validSrc;
   const isGltf = !firstSrc?.toLowerCase().match(/\.(ply|spz|splat|ksplat|sog)$/) && firstSrc?.toLowerCase().match(/\.(glb|gltf)$/);
 

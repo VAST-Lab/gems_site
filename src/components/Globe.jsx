@@ -84,9 +84,12 @@ export default function Globe({ currentModel, allModels }) {
         const pos = latLngToVec3(m.location.lat, m.location.lng);
         const isCurrent = m.id === currentModel?.id;
 
-        const thumbUrl = m.thumb?.trim().startsWith("http")
-            ? m.thumb
-            : import.meta.env.BASE_URL + `assets/${m.thumb}`;
+        const rawThumb = m.thumb?.trim() || "";
+        const thumbUrl = !rawThumb
+            ? ""
+            : rawThumb.startsWith("http")
+                ? rawThumb
+                : import.meta.env.BASE_URL + `assets/${m.isVault && !rawThumb.includes("/") ? `thumbs/vault/${rawThumb}` : rawThumb}`;
 
         let material;
         if (thumbUrl) {
