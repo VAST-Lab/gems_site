@@ -1,0 +1,30 @@
+[
+  {
+    "supabase_id": "gold_nugget",
+    "name": "Gold Nugget",
+    "thumb": "thumbs/vault/gold_nugget.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  },
+  {
+    "supabase_id": "tokyo_gem",
+    "name": "Tokyo Gem",
+    "thumb": "thumbs/vault/tokyo_gem.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  },
+  {
+    "supabase_id": "turquoise_gem",
+    "name": "Turquoise Gem",
+    "thumb": "thumbs/vault/turquoise_gem.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  },
+  {
+    "supabase_id": "weloganite_gem",
+    "name": "Weloganite Gem",
+    "thumb": "thumbs/vault/weloganite_gem.jpg",
+    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
+    "tags": ["vault", "splat", "scan"]
+  }
+]

@@ -14,6 +14,7 @@ export default function Viewer() {
   const { models, isLoading } = useModels();
 
   const [model, setModel] = useState(null);
+  const [resolvedSrcs, setResolvedSrcs] = useState([]);
   const [error, setError] = useState("");
   const [activeElement, setActiveElement] = useState(null);
   const [globeModels, setGlobeModels] = useState([]);
@@ -23,6 +24,10 @@ export default function Viewer() {
 
   useEffect(() => {
     if (isLoading) return;
+
+    setError("");
+    setModel(null);
+    setResolvedSrcs([]);
 
     const publicModel = models.find((m) => m.id === id);
     if (publicModel) {
@@ -36,10 +41,12 @@ export default function Viewer() {
         setError("Model not found.");
         return;
       }
-      
-      const { data: { session } } = await supabase.auth.getSession();
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) {
-        navigate("/vault");
+        navigate("/vault", { state: { redirectTo: `/viewer/${id}` }, replace: true });
         return;
       }
 
@@ -66,13 +73,15 @@ export default function Viewer() {
     if (!model || !containerRef.current) return;
     let isMounted = true;
     let localApp = null;
-    
+
     const loadAssets = async () => {
       try {
-        let finalUrls = model.src;
+        const rawSrcs = Array.isArray(model.src) ? model.src : model.src ? [model.src] : [];
+        let finalUrls = rawSrcs;
 
         if (model.isVault && supabase) {
-          const signedPromises = model.src.map(async (filename) => {
+          const signedPromises = rawSrcs.map(async (filename) => {
+            if (filename.startsWith("http")) return filename;
             const { data, error } = await supabase.storage.from("vault").createSignedUrl(filename, 3600);
             if (error) throw error;
             return data.signedUrl;
@@ -81,6 +90,8 @@ export default function Viewer() {
         }
 
         if (!isMounted) return;
+
+        setResolvedSrcs(finalUrls);
 
         const modelToRender = { ...model, src: finalUrls };
         localApp = await initViewer(modelToRender, containerRef.current);
@@ -109,9 +120,18 @@ export default function Viewer() {
     };
   }, [model]);
 
-  const plySrc = model?.src && Array.isArray(model.src) ? model.src.find((s) => s.toLowerCase().endsWith(".ply")) : null;
-  const sogSrc = model?.src && Array.isArray(model.src) ? model.src.find((s) => s.toLowerCase().endsWith(".sog")) : null;
-  const spzSrc = model?.src && Array.isArray(model.src) ? model.src.find((s) => s.toLowerCase().endsWith(".spz")) : null;
+  const getUrlPathname = (url) => {
+    try {
+      return new URL(url, window.location.origin).pathname;
+    } catch {
+      return url.split("?")[0];
+    }
+  };
+  const getDownloadFilename = (url) => getUrlPathname(url).split("/").pop() || "model";
+
+  const plySrc = resolvedSrcs.find((s) => getUrlPathname(s).toLowerCase().endsWith(".ply")) || null;
+  const sogSrc = resolvedSrcs.find((s) => getUrlPathname(s).toLowerCase().endsWith(".sog")) || null;
+  const spzSrc = resolvedSrcs.find((s) => getUrlPathname(s).toLowerCase().endsWith(".spz")) || null;
 
   if (error) return <div className="p-8 text-red-400">{error}</div>;
   if (!model) return <div className="p-8 text-white">Loading viewer...</div>;
@@ -131,7 +151,6 @@ export default function Viewer() {
 
         <main className="relative grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_400px]">
           <div className="relative min-h-0 min-w-0 overflow-hidden">
-            
             <div className="absolute bottom-4 left-4 z-10 flex flex-col gap-1.5 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#0b0c10]/60 p-2.5 text-[9px] text-[#aab2c0] backdrop-blur-md sm:bottom-6 sm:left-6 sm:gap-2 sm:p-3 sm:text-[11px]">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <kbd className="rounded border border-white/20 bg-white/10 px-1 py-0.5 font-mono text-[9px] text-[#e9ecf1] sm:px-1.5 sm:text-[10px]">Left Click</kbd> Rotate
@@ -149,7 +168,7 @@ export default function Viewer() {
                 {model.compounds.map((c) => (
                   <button
                     key={c.symbol}
-                    onClick={() => setActiveElement(model.compounds.map(item => item.symbol))}
+                    onClick={() => setActiveElement(model.compounds.map((item) => item.symbol))}
                     className="flex h-12 w-10 cursor-pointer flex-col items-center justify-start rounded-md border-0 pt-1 text-[#e9ecf1] backdrop-blur-sm transition-transform hover:scale-105 sm:h-[54px] sm:w-[44px] sm:pt-1.5 md:h-[64px] md:w-[50px] md:rounded-lg"
                     style={{
                       background: `linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)), ${c.color || "#36577d"}`,
@@ -167,8 +186,8 @@ export default function Viewer() {
             )}
 
             <div id="loader-overlay" className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0b0c10]/82">
-              <img 
-                src={`${import.meta.env.BASE_URL}assets/img/img_2070.png`} 
+              <img
+                src={`${import.meta.env.BASE_URL}assets/img/img_2070.png`}
                 className="mb-2 h-12 w-12 animate-mine sm:h-16 sm:w-16"
                 alt="Mining..."
               />
@@ -244,38 +263,40 @@ export default function Viewer() {
               )}
             </div>
 
-            <div className="mb-4 flex flex-col items-center gap-2 border-t border-[rgba(255, 255, 255, 0.1)] pt-4">
-              <div className="text-[11px] text-[#aab2c0] sm:text-xs">Downloads</div>
-              <div className="flex flex-wrap justify-center gap-2">
-                {plySrc && (
-                  <a
-                    href={plySrc}
-                    download={plySrc.split("/").pop()}
-                    className="block rounded-lg border border-white/40 bg-transparent px-2.5 py-1 text-[11px] text-white no-underline transition-all duration-200 hover:border-white hover:bg-white/5 sm:px-3 sm:py-1.5 sm:text-[12px]"
-                  >
-                    .PLY
-                  </a>
-                )}
-                {sogSrc && (
-                  <a
-                    href={sogSrc}
-                    download={sogSrc.split("/").pop()}
-                    className="block rounded-lg border border-white/40 bg-transparent px-2.5 py-1 text-[11px] text-white no-underline transition-all duration-200 hover:border-white hover:bg-white/5 sm:px-3 sm:py-1.5 sm:text-[12px]"
-                  >
-                    .SOG
-                  </a>
-                )}
-                {spzSrc && (
-                  <a
-                    href={spzSrc}
-                    download={spzSrc.split("/").pop()}
-                    className="block rounded-lg border border-white/40 bg-transparent px-2.5 py-1 text-[11px] text-white no-underline transition-all duration-200 hover:border-white hover:bg-white/5 sm:px-3 sm:py-1.5 sm:text-[12px]"
-                  >
-                    .SPZ
-                  </a>
-                )}
+            {(plySrc || sogSrc || spzSrc) && (
+              <div className="mb-4 flex flex-col items-center gap-2 border-t border-[rgba(255,255,255,0.1)] pt-4">
+                <div className="text-[11px] text-[#aab2c0] sm:text-xs">Downloads</div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {plySrc && (
+                    <a
+                      href={plySrc}
+                      download={getDownloadFilename(plySrc)}
+                      className="block rounded-lg border border-white/40 bg-transparent px-2.5 py-1 text-[11px] text-white no-underline transition-all duration-200 hover:border-white hover:bg-white/5 sm:px-3 sm:py-1.5 sm:text-[12px]"
+                    >
+                      .PLY
+                    </a>
+                  )}
+                  {sogSrc && (
+                    <a
+                      href={sogSrc}
+                      download={getDownloadFilename(sogSrc)}
+                      className="block rounded-lg border border-white/40 bg-transparent px-2.5 py-1 text-[11px] text-white no-underline transition-all duration-200 hover:border-white hover:bg-white/5 sm:px-3 sm:py-1.5 sm:text-[12px]"
+                    >
+                      .SOG
+                    </a>
+                  )}
+                  {spzSrc && (
+                    <a
+                      href={spzSrc}
+                      download={getDownloadFilename(spzSrc)}
+                      className="block rounded-lg border border-white/40 bg-transparent px-2.5 py-1 text-[11px] text-white no-underline transition-all duration-200 hover:border-white hover:bg-white/5 sm:px-3 sm:py-1.5 sm:text-[12px]"
+                    >
+                      .SPZ
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="mt-1 rounded-xl border border-[rgba(255,255,255,0.1)] bg-white/5 p-3">
               <div className="mb-1.5 text-[11px] text-[#aab2c0] sm:mb-2 sm:text-xs">Description</div>

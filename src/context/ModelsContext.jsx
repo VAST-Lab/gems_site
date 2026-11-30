@@ -4,6 +4,7 @@ const ModelsContext = createContext();
 
 export function ModelsProvider({ children }) {
   const [models, setModels] = useState([]);
+  const [vaultPreviews, setVaultPreviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [query, setQuery] = useState("");
@@ -11,10 +12,31 @@ export function ModelsProvider({ children }) {
 
   useEffect(() => {
     async function fetchModels() {
+      const base = import.meta.env.BASE_URL || "/";
       try {
-        const response = await fetch("/models.json");
-        const data = await response.json();
-        setModels(data || []);
+        const [modelsRes, vaultRes] = await Promise.all([
+          fetch(`${base}models.json`),
+          fetch(`${base}vault_models.json`).catch(() => null),
+        ]);
+
+        if (modelsRes.ok) {
+          const data = await modelsRes.json();
+          setModels(Array.isArray(data) ? data : []);
+        }
+
+        if (vaultRes && vaultRes.ok) {
+          const vaultData = await vaultRes.json();
+          const normalized = (Array.isArray(vaultData) ? vaultData : []).map((item) => {
+            const linkedId = item.supabase_id || item.id;
+            return {
+              ...item,
+              id: linkedId,
+              supabase_id: linkedId,
+              isVaultPreview: true,
+            };
+          });
+          setVaultPreviews(normalized);
+        }
       } catch (error) {
         console.error("Error fetching models:", error);
       } finally {
@@ -40,6 +62,7 @@ export function ModelsProvider({ children }) {
     <ModelsContext.Provider
       value={{
         models,
+        vaultPreviews,
         isLoading,
         query,
         setQuery,
