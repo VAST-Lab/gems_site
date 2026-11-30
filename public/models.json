@@ -8,22 +8,22 @@
     ],
     "preview": "https://huggingface.co/datasets/vastlabstudent/Gems_Splats/resolve/main/PurpleQuartz.spz",
     "thumb": "thumbs/PurpleQuartz_Thumbnail.jpg",
-    "description": "The Sweet Home Mine is legendary for having produced the world's greatest rhodochrosites, primarily during the 1990's. Specimens from that era remain the best of their kind, despite new mining attempts in the 2015-2025 years. Sharp specimens with isolated crystals on contrasting matrix have always been the most desirable, from any time or place - and this was a core specimen of the 7000-piece George Loud collection bought to anchor his large Colorado suite at the time these were coming out. This outstanding association specimen is pristine and intact with no repairs or restorations, so common in this material today in the market. It is pristine and natural! It was mined on 6/1/96 out of the famous and well described Full Moon Pocket, which was located along the bottom of the main stope in the best area of the historic mine. A classic mix of rhodochrosite, quartz, tetrahedrite, and pyrite, all adding sparkle and contrast, the rhodochrosite rhombohedrons here are exemplary. They are sharp, well defined; and pristine. The central crystal has saturated deep red ripe-strawberry color. Forming an aesthetic, well-spaced cluster, the largest of the rhombs is a significant 2.5 cm across (a full inch!) and to 1.7 cm on edges. Oddly, half the crystals, including the largest and best 3, have exceptional color and very good luster and gemminess combined with amazing machine-like sharp edges; whereas the other few smaller crystals have a lesser color. Perhaps this means there were two depositions of crystals here, and in any case it only serves to contrast more the sharp and intense saturation of the largest crystals. Golden and orange specks of fluorescent apatite create an alternate, celestial look under UV light. The mine is long-closed, and to find a plate of this size and quality in this pristine condition (no restorations!) is a true find, indeed. Previously in the George Loud collection.",
+    "description": "An upright amethyst cathedral geode section featuring a dense cavity lined with deep violet-purple quartz crystals. A pale grey-blue banded chalcedony and agate rim separates the sparkling crystalline interior from the rough dark basalt host matrix.",
     "author": "VAST Lab",
     "rotation": { "x": 90, "y": -90, "z": 90 },
     "cameraPadding": 1.55,
     "viewOffset": { "x": 0, "y": 0 },
     "date": "2026-03-04",
-    "tags": ["splat", "ply", "scan"],
-    "polycount": 968057,
+    "tags": ["splat", "ply", "scan", "quartz", "amethyst", "geode"],
+    "polycount": 262264,
     "software": "Gaussian Splatting",
     "location": { "lat": 32.7767, "lng": -96.797, "label": "Dallas, Texas" },
     "dimensions": "8 x 6 x 5 cm",
     "badgeColor": "#ff8c00",
     "compounds": [
-      { "symbol": "N", "number": 7, "name": "Nitrogen", "color": "#36577d", "glow": "#4d78a8" },
-      { "symbol": "P", "number": 15, "name": "Phosphorus", "color": "#36577d", "glow": "#4d78a8" },
-      { "symbol": "As", "number": 33, "name": "Arsenic", "color": "#2f5f67", "glow": "#457f89" }
+      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d9aa8" },
+      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#6a95c4" },
+      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#8d7740", "glow": "#bda15a" }
     ]
   },
   {
@@ -35,21 +35,21 @@
     ],
     "preview": "https://huggingface.co/datasets/vastlabstudent/Gems_Splats/resolve/main/WhiteOrangeQuartz.spz",
     "thumb": "thumbs/WhiteOrangeQuartz_Thumbnail.jpg",
-    "description": "",
+    "description": "A radiating cluster of translucent-to-clear prismatic quartz crystals accented by vivid golden-orange iron oxide staining across the central and lower crystal faces, contrasting with sharp, water-clear terminations.",
     "author": "VAST Lab",
     "rotation": { "x": -90, "y": 90, "z": 90 },
     "cameraPadding": 1.55,
     "viewOffset": { "x": 0, "y": 0 },
     "date": "2026-03-04",
-    "tags": ["splat", "ply", "scan"],
-    "polycount": 993958,
+    "tags": ["splat", "ply", "scan", "quartz", "iron-stained"],
+    "polycount": 322383,
     "software": "Gaussian Splatting",
     "location": { "lat": -15.7801, "lng": -47.9292, "label": "Brasília, Brazil" },
     "dimensions": "9 x 7 x 6 cm",
     "compounds": [
-      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#2f5f67", "glow": "#457f89" },
-      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#6e6030", "glow": "#9a8740" },
-      { "symbol": "Al", "number": 13, "name": "Aluminum", "color": "#35584d", "glow": "#4a7769" }
+      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d9aa8" },
+      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#6a95c4" },
+      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#8d7740", "glow": "#bda15a" }
     ]
   },
   {
@@ -61,21 +61,20 @@
     ],
     "preview": "https://huggingface.co/datasets/vastlabstudent/Gems_Splats/resolve/main/WhiteCrystalQuartz.spz",
     "thumb": "thumbs/WhiteCrystalQuartz_Thumbnail.jpg",
-    "description": "",
+    "description": "A dramatic cluster of elongated, colorless-to-milky rock crystal quartz points rising from a crystalline matrix base, showcasing sharp hexagonal prism geometry, subtle growth striations, and glassy terminations.",
     "author": "VAST Lab",
     "rotation": { "x": 90, "y": -90, "z": 90 },
     "cameraPadding": 1.55,
     "viewOffset": { "x": 0, "y": 0 },
     "date": "2026-03-04",
-    "tags": ["splat", "ply", "scan"],
-    "polycount": 970764,
+    "tags": ["splat", "ply", "scan", "quartz", "rock-crystal"],
+    "polycount": 304841,
     "software": "Gaussian Splatting",
     "location": { "lat": 34.7465, "lng": -92.2896, "label": "Little Rock, Arkansas" },
     "dimensions": "11 x 8 x 7 cm",
     "compounds": [
-      { "symbol": "Ca", "number": 20, "name": "Calcium", "color": "#75502f", "glow": "#9a6b3f" },
-      { "symbol": "Mg", "number": 12, "name": "Magnesium", "color": "#75502f", "glow": "#9a6b3f" },
-      { "symbol": "Na", "number": 11, "name": "Sodium", "color": "#6a3037", "glow": "#8e4952" }
+      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d9aa8" },
+      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#6a95c4" }
     ]
   },
   {
@@ -87,21 +86,21 @@
     ],
     "preview": "https://huggingface.co/datasets/vastlabstudent/Gems_Splats/resolve/main/GeodeRound.spz",
     "thumb": "thumbs/GeodeRound_Thumbnail.jpg",
-    "description": "",
+    "description": "A halved spherical quartz geode displaying a weathered grey-brown volcanic outer rind, a pale banded chalcedony border, and a solid, glistening white crystalline quartz interior.",
     "author": "VAST Lab",
     "rotation": { "x": 180, "y": 0, "z": 0 },
     "cameraPadding": 1.55,
     "viewOffset": { "x": 0, "y": 0 },
     "date": "2026-05-13",
-    "tags": ["splat", "ply", "scan"],
-    "polycount": 883987,
+    "tags": ["splat", "ply", "scan", "quartz", "geode"],
+    "polycount": 177500,
     "software": "Gaussian Splatting",
     "location": { "lat": 28.632996, "lng": -106.0691, "label": "Chihuahua, Mexico" },
     "dimensions": "6.731 x 3.81 cm",
     "badgeColor": "#ff8c00",
     "compounds": [
-      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d78a8" },
-      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#457f89" }
+      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d9aa8" },
+      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#6a95c4" }
     ]
   },
   {
@@ -113,22 +112,22 @@
     ],
     "preview": "https://huggingface.co/datasets/vastlabstudent/Gems_Splats/resolve/main/IronStoneQuartz.spz",
     "thumb": "thumbs/IronStoneQuartz_Thumbnail.jpg",
-    "description": "",
+    "description": "An angular block of weathered ochre-and-charcoal ironstone matrix topped by a glittering druzy crust of rust-orange iron-stained quartz microcrystals and pale quartz points.",
     "author": "VAST Lab",
     "rotation": { "x": 180, "y": 0, "z": 0 },
     "cameraPadding": 1.7,
     "viewOffset": { "x": 0, "y": 0 },
     "date": "2026-05-14",
-    "tags": ["splat", "ply", "scan"],
-    "polycount": 836275,
+    "tags": ["splat", "ply", "scan", "quartz", "ironstone"],
+    "polycount": 245489,
     "software": "Gaussian Splatting",
     "location": { "lat": 32.3895, "lng": -106.000629, "label": "Chihuahuan Desert" },
     "dimensions": "10.414 x 5.842 x 3.175 cm",
     "badgeColor": "#ff8c00",
     "compounds": [
-      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d78a8" },
-      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#457f89" },
-      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#8d7740", "glow": "#457f89" }
+      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d9aa8" },
+      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#6a95c4" },
+      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#8d7740", "glow": "#bda15a" }
     ]
   },
   {
@@ -140,22 +139,22 @@
     ],
     "preview": "https://huggingface.co/datasets/vastlabstudent/Gems_Splats/resolve/main/Calcite.spz",
     "thumb": "thumbs/Calcite_Thumbnail.jpg",
-    "description": "",
+    "description": "A layered tan-brown matrix plate encrusted with clusters of rounded, mushroom-like creamy-white to warm honey-amber botryoidal calcite formations with a soft matte-to-waxy luster.",
     "author": "VAST Lab",
     "rotation": { "x": 150, "y": 270, "z": 0 },
     "cameraPadding": 1.6,
     "viewOffset": { "x": 0, "y": 0 },
     "date": "2026-05-20",
-    "tags": ["splat", "ply", "scan"],
-    "polycount": 990666,
+    "tags": ["splat", "ply", "scan", "calcite", "botryoidal"],
+    "polycount": 208686,
     "software": "Gaussian Splatting",
     "location": { "label": "" },
     "dimensions": "",
     "badgeColor": "#ff8c00",
     "compounds": [
-      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d78a8" },
-      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#457f89" },
-      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#8d7740", "glow": "#457f89" }
+      { "symbol": "Ca", "number": 20, "name": "Calcium", "color": "#8a6335", "glow": "#b8874d" },
+      { "symbol": "C", "number": 6, "name": "Carbon", "color": "#45698f", "glow": "#6a95c4" },
+      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#6a95c4" }
     ]
   },
   {
@@ -167,22 +166,24 @@
     ],
     "preview": "https://huggingface.co/datasets/vastlabstudent/Gems_Splats/resolve/main/Sphalerite.spz",
     "thumb": "thumbs/Sphalerite_Thumbnail.jpg",
-    "description": "",
+    "description": "A dark charcoal-black crystalline sphalerite matrix studded with bright, contrasting clusters of small white and translucent prismatic quartz crystals.",
     "author": "VAST Lab",
     "rotation": { "x": 180, "y": 0, "z": 0 },
     "cameraPadding": 1.55,
     "viewOffset": { "x": 0, "y": 0 },
     "date": "2026-05-20",
-    "tags": ["splat", "ply", "scan"],
-    "polycount": 990666,
+    "tags": ["splat", "ply", "scan", "sphalerite", "quartz"],
+    "polycount": 208084,
     "software": "Gaussian Splatting",
     "location": { "label": "" },
     "dimensions": "",
     "badgeColor": "#ff8c00",
     "compounds": [
-      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d78a8" },
-      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#457f89" },
-      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#8d7740", "glow": "#457f89" }
+      { "symbol": "Zn", "number": 30, "name": "Zinc", "color": "#8d7740", "glow": "#bda15a" },
+      { "symbol": "S", "number": 16, "name": "Sulfur", "color": "#45698f", "glow": "#6a95c4" },
+      { "symbol": "Fe", "number": 26, "name": "Iron", "color": "#8d7740", "glow": "#bda15a" },
+      { "symbol": "Si", "number": 14, "name": "Silicon", "color": "#336b77", "glow": "#4d9aa8" },
+      { "symbol": "O", "number": 8, "name": "Oxygen", "color": "#45698f", "glow": "#6a95c4" }
     ]
   }
 ]

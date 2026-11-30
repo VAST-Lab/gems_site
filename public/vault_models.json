@@ -1,58 +1,58 @@
 [
   {
     "supabase_id": "Florite",
-    "name": "Florite",
+    "name": "Fluorite",
     "thumb": "thumbs/vault/Florite_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Translucent icy blue-green to deep teal cubic fluorite crystal cluster displaying stepped, color-zoned cubic growth around a dark indigo core on a small dark matrix base.",
+    "tags": ["vault", "splat", "scan", "fluorite", "cubic"]
   },
   {
     "supabase_id": "GoldNugget",
     "name": "Gold Nugget",
     "thumb": "thumbs/vault/GoldNugget_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Irregular, flattened natural native gold nugget featuring bright metallic yellow-gold luster, pitted sculptural relief, and subtle earthy mineral staining in recessed crevices.",
+    "tags": ["vault", "splat", "scan", "gold", "native-element"]
   },
   {
     "supabase_id": "Malachite",
     "name": "Malachite",
     "thumb": "thumbs/vault/Malachite_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Rich emerald-to-forest-green botryoidal and stalactitic malachite specimen with glossy bulbous nodules along the exterior and a hollow concentrically banded cross-section at the fractured end.",
+    "tags": ["vault", "splat", "scan", "malachite", "botryoidal"]
   },
   {
     "supabase_id": "RedFlat01",
     "name": "Red Flat 01",
     "thumb": "thumbs/vault/RedFlat01_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Flat-sawn, polished wedge-shaped deep brick-red mineral slab displaying a cellular polygonal growth mosaic across the upper face, bordered by tan-brown botryoidal banding on a thin matrix crust.",
+    "tags": ["vault", "splat", "scan", "slab", "botryoidal"]
   },
   {
     "supabase_id": "RedFlat02",
     "name": "Red Flat 02",
     "thumb": "thumbs/vault/RedFlat02_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Flat-sawn, polished tabular burgundy-red mineral slab exhibiting dark rounded botryoidal clusters along the perimeter framed by crisp white and pale-pink concentric bands around a deep crimson core.",
+    "tags": ["vault", "splat", "scan", "slab", "banded"]
   },
   {
     "supabase_id": "Rhodochrosite",
     "name": "Rhodochrosite",
     "thumb": "thumbs/vault/Rhodochrosite_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Vivid raspberry-pink to rose-red botryoidal rhodochrosite crust composed of densely clustered, rounded mammillary domes resting on a contrasting pale grey-white host matrix.",
+    "tags": ["vault", "splat", "scan", "rhodochrosite", "botryoidal"]
   },
   {
     "supabase_id": "Turqouise",
     "name": "Turquoise",
     "thumb": "thumbs/vault/Turqouise_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Sculptural, naturally perforated turquoise specimen displaying vivid sky-blue to seafoam-green tones netted by intricate, web-like reddish-brown and dark iron-oxide matrix veining.",
+    "tags": ["vault", "splat", "scan", "turquoise", "matrix"]
   },
   {
     "supabase_id": "Weloganite",
     "name": "Weloganite",
     "thumb": "thumbs/vault/Weloganite_Thumbnail.jpg",
-    "description": "Vault-protected specimen. Sign in to The Vault to view the interactive 3D scan.",
-    "tags": ["vault", "splat", "scan"]
+    "description": "Medium-grey carbonate host rock matrix cradling a recessed pocket with a translucent golden-yellow to olive-amber weloganite crystal showing stepped pseudo-hexagonal growth and horizontal striations.",
+    "tags": ["vault", "splat", "scan", "weloganite", "carbonate"]
   }
 ]
