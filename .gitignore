@@ -8,3 +8,4 @@ node_modules
 .slnx
 .DS_Store
 dist/
+shim-start.lock
